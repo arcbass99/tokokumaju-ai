@@ -35,6 +35,21 @@ export function isLikelyUrl(value: string) {
   }
 }
 
+export function sanitizeHttpUrl(value: string | undefined | null) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+
+  try {
+    const url = new URL(raw);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function validateBusinessBrief(brief: BusinessBrief) {
   const errors: Partial<Record<keyof BusinessBrief, string>> = {};
 

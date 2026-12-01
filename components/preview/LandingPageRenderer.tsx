@@ -1,4 +1,5 @@
 import type { BusinessBrief, GeneratedSite } from "@/lib/schemas";
+import { sanitizeHttpUrl } from "@/lib/validators";
 
 type LandingPageRendererProps = {
   brief: BusinessBrief;
@@ -23,6 +24,7 @@ export function LandingPageRenderer({ brief, site }: LandingPageRendererProps) {
   const sections = site.sections;
   const radius = radiusMap[tokens.radius] ?? "rounded-3xl";
   const whatsappUrl = getWhatsAppUrl(brief.whatsapp);
+  const safeMapsUrl = sanitizeHttpUrl(brief.mapsUrl || sections.location.mapsUrl);
 
   return (
     <article
@@ -70,9 +72,9 @@ export function LandingPageRenderer({ brief, site }: LandingPageRendererProps) {
 
                 {sections.hero.secondaryCTA ? (
                   <a
-                    href={brief.mapsUrl || "#lokasi"}
-                    target={brief.mapsUrl ? "_blank" : undefined}
-                    rel={brief.mapsUrl ? "noreferrer" : undefined}
+                    href={safeMapsUrl || "#lokasi"}
+                    target={safeMapsUrl ? "_blank" : undefined}
+                    rel={safeMapsUrl ? "noreferrer" : undefined}
                     className={`inline-flex items-center justify-center border border-black/10 bg-white/70 px-6 py-3 text-sm font-bold ${radius}`}
                   >
                     {sections.hero.secondaryCTA}
@@ -291,9 +293,9 @@ export function LandingPageRenderer({ brief, site }: LandingPageRendererProps) {
                 Chat WhatsApp
               </a>
 
-              {brief.mapsUrl ? (
+              {safeMapsUrl ? (
                 <a
-                  href={brief.mapsUrl}
+                  href={safeMapsUrl}
                   target="_blank"
                   rel="noreferrer"
                   className={`inline-flex items-center justify-center border border-black/10 bg-white px-6 py-3 text-sm font-bold ${radius}`}
@@ -307,9 +309,13 @@ export function LandingPageRenderer({ brief, site }: LandingPageRendererProps) {
       </section>
 
       {sections.faq.length > 0 ? (
-        <section className="px-6 py-16 md:px-12">
+        <section
+          aria-labelledby="preview-faq-heading"
+          className="faq-accordion px-6 py-16 md:px-12"
+        >
           <div className="mx-auto max-w-4xl">
             <SectionTitle
+              headingId="preview-faq-heading"
               eyebrow="FAQ"
               title="Pertanyaan yang sering ditanyakan"
               tokens={tokens}
@@ -317,13 +323,15 @@ export function LandingPageRenderer({ brief, site }: LandingPageRendererProps) {
 
             <div className="mt-8 space-y-3">
               {sections.faq.map((item, index) => (
-                <div
+                <details
                   key={`${item.question}-${index}`}
                   className={`border border-black/10 bg-white p-5 ${radius}`}
                 >
-                  <p className="font-bold">{item.question}</p>
-                  <p className="mt-2 leading-7 opacity-75">{item.answer}</p>
-                </div>
+                  <summary className="font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950">
+                    {item.question}
+                  </summary>
+                  <p className="mt-3 leading-7 opacity-75">{item.answer}</p>
+                </details>
               ))}
             </div>
           </div>
@@ -381,10 +389,12 @@ export function LandingPageRenderer({ brief, site }: LandingPageRendererProps) {
 }
 
 function SectionTitle({
+  headingId,
   eyebrow,
   title,
   tokens,
 }: {
+  headingId?: string;
   eyebrow: string;
   title: string;
   tokens: GeneratedSite["designTokens"];
@@ -399,6 +409,7 @@ function SectionTitle({
       </p>
 
       <h2
+        id={headingId}
         className="mt-3 text-3xl font-bold tracking-tight md:text-4xl"
         style={{
           fontFamily: tokens.headingFont || "Inter, sans-serif",

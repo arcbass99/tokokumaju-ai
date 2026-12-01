@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import type { BusinessBrief } from "@/lib/schemas";
 import {
   getBriefCompletenessScore,
@@ -6,9 +7,10 @@ import {
 
 type BriefSummaryProps = {
   brief: BusinessBrief;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
 };
 
-export function BriefSummary({ brief }: BriefSummaryProps) {
+export function BriefSummary({ brief, headingRef }: BriefSummaryProps) {
   const score = getBriefCompletenessScore(brief);
   const suggestions = getBriefSuggestions(brief);
 
@@ -19,7 +21,11 @@ export function BriefSummary({ brief }: BriefSummaryProps) {
           Ringkasan Brief
         </p>
 
-        <h2 className="mt-3 text-2xl font-semibold tracking-tight">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-3 text-2xl font-semibold tracking-tight outline-none"
+        >
           Cek dulu sebelum lanjut ke AI Strategist.
         </h2>
 
@@ -45,9 +51,16 @@ export function BriefSummary({ brief }: BriefSummaryProps) {
             <p className="text-2xl font-semibold">{score}%</p>
           </div>
 
-          <div className="mt-3 h-3 overflow-hidden rounded-full bg-white">
+          <div
+            role="progressbar"
+            aria-label="Kelengkapan brief"
+            aria-valuenow={score}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="mt-3 h-3 overflow-hidden rounded-full bg-white"
+          >
             <div
-              className="h-full rounded-full bg-emerald-600"
+              className="h-full rounded-full bg-emerald-600 transition-all"
               style={{ width: `${score}%` }}
             />
           </div>

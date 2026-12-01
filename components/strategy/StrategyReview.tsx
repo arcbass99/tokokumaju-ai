@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { AIStrategy, BusinessBrief } from "@/lib/schemas";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +12,10 @@ const STRATEGY_STORAGE_KEY = "tokokumaju.aiStrategy";
 
 type RequestState = "idle" | "loading" | "success" | "error" | "missing-brief";
 
+type StrategyWithMeta = AIStrategy & {
+  _fallback?: boolean;
+};
+
 type ApiErrorResponse = {
   error?: string;
   detail?: string;
@@ -20,44 +24,89 @@ type ApiErrorResponse = {
   rawText?: string;
 };
 
-export function StrategyReview() {
-  const router = useRouter();
+type InitialStrategyState = {
+  brief: BusinessBrief | null;
+  strategy: StrategyWithMeta | null;
+  requestState: RequestState;
+};
 
-  const [brief, setBrief] = useState<BusinessBrief | null>(null);
-    type StrategyWithMeta = AIStrategy & {
-    _fallback?: boolean;
-  };
+const emptySubscribe = () => () => {};
 
-  const [strategy, setStrategy] = useState<StrategyWithMeta | null>(null);
-  const [requestState, setRequestState] = useState<RequestState>("idle");
-  const [errorInfo, setErrorInfo] = useState<ApiErrorResponse | null>(null);
+function useIsClient() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
 
-  useEffect(() => {
-    try {
-      const savedBrief = window.localStorage.getItem(BRIEF_STORAGE_KEY);
-      const savedStrategy = window.localStorage.getItem(STRATEGY_STORAGE_KEY);
+function loadInitialStrategyState(): InitialStrategyState {
+  try {
+    const savedBrief = window.localStorage.getItem(BRIEF_STORAGE_KEY);
+    const savedStrategy = window.localStorage.getItem(STRATEGY_STORAGE_KEY);
 
-      if (!savedBrief) {
-        setRequestState("missing-brief");
-        return;
-      }
-
-      const parsedBrief = JSON.parse(savedBrief) as BusinessBrief;
-      setBrief(parsedBrief);
-
-      if (savedStrategy) {
-        const parsedStrategy = JSON.parse(savedStrategy) as StrategyWithMeta;
-        setStrategy(parsedStrategy);
-        setRequestState("success");
-        return;
-      }
-
-      setRequestState("idle");
-    } catch {
-      window.localStorage.removeItem(STRATEGY_STORAGE_KEY);
-      setRequestState("missing-brief");
+    if (!savedBrief) {
+      return {
+        brief: null,
+        strategy: null,
+        requestState: "missing-brief",
+      };
     }
-  }, []);
+
+    const parsedBrief = JSON.parse(savedBrief) as BusinessBrief;
+
+    if (savedStrategy) {
+      const parsedStrategy = JSON.parse(savedStrategy) as StrategyWithMeta;
+      return {
+        brief: parsedBrief,
+        strategy: parsedStrategy,
+        requestState: "success",
+      };
+    }
+
+    return {
+      brief: parsedBrief,
+      strategy: null,
+      requestState: "idle",
+    };
+  } catch {
+    window.localStorage.removeItem(STRATEGY_STORAGE_KEY);
+    return {
+      brief: null,
+      strategy: null,
+      requestState: "missing-brief",
+    };
+  }
+}
+
+export function StrategyReview() {
+  const isClient = useIsClient();
+
+  if (!isClient) {
+    return (
+      <div className="space-y-8" aria-busy="true">
+        <div className="h-64 animate-pulse rounded-[2rem] border border-white/10 bg-white/[0.06]" />
+      </div>
+    );
+  }
+
+  return <StrategyReviewContent />;
+}
+
+function StrategyReviewContent() {
+  const router = useRouter();
+  const [initialState] = useState<InitialStrategyState>(() =>
+    loadInitialStrategyState()
+  );
+
+  const [brief] = useState<BusinessBrief | null>(initialState.brief);
+  const [strategy, setStrategy] = useState<StrategyWithMeta | null>(
+    initialState.strategy
+  );
+  const [requestState, setRequestState] = useState<RequestState>(
+    initialState.requestState
+  );
+  const [errorInfo, setErrorInfo] = useState<ApiErrorResponse | null>(null);
 
   async function analyzeBrief() {
     if (!brief) {
@@ -131,7 +180,7 @@ export function StrategyReview() {
         </p>
 
         <div className="mt-8">
-          <Button type="button" onClick={goToBrief}>
+          <Button type="button" surface="dark" onClick={goToBrief}>
             Isi Smart Brief
           </Button>
         </div>
@@ -148,14 +197,15 @@ export function StrategyReview() {
               AI Strategist
             </p>
 
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight">
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl">
               Analisis strategi sebelum website dibuat.
-            </h1>
+            </h2>
 
             <p className="mt-4 max-w-2xl leading-8 text-neutral-300">
               Gemini akan membaca brief usaha, lalu menyusun positioning, target
               pelanggan, value proposition, CTA utama, dan saran struktur
-              landing page. Jika error muncul, kemungkinan sedang High Demand. Mohon bersabar.
+              landing page. Jika error muncul, kemungkinan sedang High Demand.
+              Mohon bersabar.
             </p>
           </div>
 
@@ -183,31 +233,37 @@ export function StrategyReview() {
         </div>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Button type="button" variant="secondary" onClick={goToBrief}>
+          <Button
+            type="button"
+            variant="secondary"
+            surface="dark"
+            onClick={goToBrief}
+          >
             Kembali ke Brief
           </Button>
 
           {requestState === "idle" ? (
-            <Button type="button" onClick={analyzeBrief}>
+            <Button type="button" surface="dark" onClick={analyzeBrief}>
               Jalankan AI Strategist
             </Button>
           ) : null}
 
           {requestState === "loading" ? (
-            <Button type="button" disabled>
+            <Button type="button" surface="dark" disabled>
               Menganalisis brief...
             </Button>
           ) : null}
 
           {requestState === "success" ? (
             <>
-              <Button type="button" onClick={goToPreview}>
+              <Button type="button" surface="dark" onClick={goToPreview}>
                 Buat Website
               </Button>
 
               <Button
                 type="button"
                 variant="secondary"
+                surface="dark"
                 onClick={clearStrategyAndRetry}
               >
                 Analisis Ulang
@@ -216,14 +272,17 @@ export function StrategyReview() {
           ) : null}
 
           {requestState === "error" ? (
-            <Button type="button" onClick={analyzeBrief}>
+            <Button type="button" surface="dark" onClick={analyzeBrief}>
               Coba Lagi
             </Button>
           ) : null}
         </div>
 
         {requestState === "error" ? (
-          <div className="mt-6 rounded-3xl border border-red-400/30 bg-red-500/10 p-5 text-sm leading-7 text-red-100">
+          <div
+            role="alert"
+            className="mt-6 rounded-3xl border border-red-400/30 bg-red-500/10 p-5 text-sm leading-7 text-red-100"
+          >
             <p className="font-semibold">Analisis gagal.</p>
 
             <p className="mt-2">
@@ -241,7 +300,8 @@ export function StrategyReview() {
 
             {errorInfo?.model ? (
               <p className="mt-4 text-red-100">
-                Model aktif: <span className="font-semibold">{errorInfo.model}</span>
+                Model aktif:{" "}
+                <span className="font-semibold">{errorInfo.model}</span>
               </p>
             ) : null}
 
@@ -265,7 +325,7 @@ export function StrategyReview() {
 
       {requestState === "loading" ? <StrategySkeleton /> : null}
 
-            {strategy?._fallback ? (
+      {strategy?._fallback ? (
         <FallbackNotice
           title="Demo tetap berjalan dengan hasil cadangan"
           description="Gemini sedang ramai atau kuota sementara terbatas. Untuk demo Kue Rina Homemade, TokokuMaju AI memakai strategi cadangan agar alur tetap bisa dicoba."
@@ -279,7 +339,12 @@ export function StrategyReview() {
 
 function StrategySkeleton() {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div
+      role="status"
+      aria-label="Sedang menganalisis strategi usaha"
+      className="grid gap-4 md:grid-cols-2"
+    >
+      <span className="visually-hidden">Sedang menganalisis brief...</span>
       {Array.from({ length: 6 }).map((_, index) => (
         <div
           key={index}
@@ -351,7 +416,10 @@ function List({ items }: { items: string[] }) {
     <ul className="space-y-2">
       {items.map((item) => (
         <li key={item} className="flex gap-3">
-          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
+          <span
+            aria-hidden="true"
+            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300"
+          />
           <span>{item}</span>
         </li>
       ))}

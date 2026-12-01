@@ -57,7 +57,7 @@ const uniqueness = [
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-neutral-950 text-white">
+    <main className="min-h-screen bg-neutral-950 text-white [color-scheme:dark]">
       <section className="relative overflow-hidden">
         <div className="absolute left-1/2 top-0 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl" />
         <div className="absolute right-0 top-40 h-[360px] w-[360px] rounded-full bg-orange-500/10 blur-3xl" />
@@ -260,17 +260,17 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 text-sm text-neutral-400 md:flex-row md:items-center md:justify-between">
           <p>TokokuMaju AI by Nafis — dari cerita usaha ke aset digital siap pakai.</p>
 
-          <div className="flex gap-4">
-            <Link href="/brief" className="hover:text-white">
+          <nav aria-label="Navigasi footer" className="flex gap-4">
+            <Link href="/brief" className="hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 rounded">
               Smart Brief
             </Link>
-            <Link href="/strategy" className="hover:text-white">
+            <Link href="/strategy" className="hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 rounded">
               AI Strategist
             </Link>
-            <Link href="/preview" className="hover:text-white">
+            <Link href="/preview" className="hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 rounded">
               Preview
             </Link>
-          </div>
+          </nav>
         </div>
       </footer>
     </main>

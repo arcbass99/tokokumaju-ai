@@ -26,7 +26,7 @@ export function DemoBriefButton({ brief }: DemoBriefButtonProps) {
     <button
       type="button"
       onClick={loadDemoBrief}
-      className="rounded-full border border-white/20 bg-white/10 px-6 py-3 text-center font-semibold text-white transition hover:bg-white/15"
+      className="min-h-11 rounded-full border border-white/20 bg-white/10 px-6 py-3 text-center font-semibold text-white transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
     >
       Coba Demo: Kue Rina Homemade
     </button>

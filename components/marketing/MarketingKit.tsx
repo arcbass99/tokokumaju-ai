@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { GeneratedSite } from "@/lib/schemas";
 import { Button } from "@/components/ui/Button";
 
@@ -8,8 +9,34 @@ type MarketingKitProps = {
 };
 
 export function MarketingKit({ site }: MarketingKitProps) {
-  async function copyText(text: string) {
-    await navigator.clipboard.writeText(text);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function copyText(id: string, label: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setStatusMessage(`${label} disalin ke clipboard.`);
+
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+
+      resetTimerRef.current = setTimeout(() => {
+        setCopiedId(null);
+      }, 2000);
+    } catch {
+      setStatusMessage(`Gagal menyalin ${label}. Coba salin secara manual.`);
+    }
   }
 
   return (
@@ -22,44 +49,72 @@ export function MarketingKit({ site }: MarketingKitProps) {
         Materi promosi siap pakai
       </h2>
 
+      <p role="status" aria-live="polite" className="visually-hidden">
+        {statusMessage}
+      </p>
+
       <div className="mt-6 grid gap-4">
         <CopyBlock
+          id="whatsapp-broadcast"
           title="WhatsApp Broadcast"
           text={site.marketingCopy.whatsappBroadcast}
-          onCopy={copyText}
+          copied={copiedId === "whatsapp-broadcast"}
+          onCopy={(text) =>
+            copyText("whatsapp-broadcast", "WhatsApp Broadcast", text)
+          }
         />
 
         <CopyBlock
+          id="instagram-caption"
           title="Caption Instagram"
           text={site.marketingCopy.instagramCaption}
-          onCopy={copyText}
+          copied={copiedId === "instagram-caption"}
+          onCopy={(text) =>
+            copyText("instagram-caption", "Caption Instagram", text)
+          }
         />
 
         <CopyBlock
+          id="instagram-bio"
           title="Bio Instagram"
           text={site.marketingCopy.instagramBio}
-          onCopy={copyText}
+          copied={copiedId === "instagram-bio"}
+          onCopy={(text) => copyText("instagram-bio", "Bio Instagram", text)}
         />
 
         <CopyBlock
+          id="google-business"
           title="Deskripsi Google Business Profile"
           text={site.marketingCopy.googleBusinessDescription}
-          onCopy={copyText}
+          copied={copiedId === "google-business"}
+          onCopy={(text) =>
+            copyText(
+              "google-business",
+              "Deskripsi Google Business Profile",
+              text
+            )
+          }
         />
 
         {site.marketingCopy.alternativeTaglines.length > 0 ? (
           <ListBlock
+            id="alt-taglines"
             title="Alternatif Tagline"
             items={site.marketingCopy.alternativeTaglines}
-            onCopy={copyText}
+            copied={copiedId === "alt-taglines"}
+            onCopy={(text) =>
+              copyText("alt-taglines", "Alternatif Tagline", text)
+            }
           />
         ) : null}
 
         {site.marketingCopy.alternativeCTAs.length > 0 ? (
           <ListBlock
+            id="alt-ctas"
             title="Alternatif CTA"
             items={site.marketingCopy.alternativeCTAs}
-            onCopy={copyText}
+            copied={copiedId === "alt-ctas"}
+            onCopy={(text) => copyText("alt-ctas", "Alternatif CTA", text)}
           />
         ) : null}
       </div>
@@ -70,10 +125,13 @@ export function MarketingKit({ site }: MarketingKitProps) {
 function CopyBlock({
   title,
   text,
+  copied,
   onCopy,
 }: {
+  id: string;
   title: string;
   text: string;
+  copied: boolean;
   onCopy: (text: string) => Promise<void>;
 }) {
   return (
@@ -81,8 +139,13 @@ function CopyBlock({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="font-semibold">{title}</h3>
 
-        <Button type="button" variant="secondary" onClick={() => onCopy(text)}>
-          Copy
+        <Button
+          type="button"
+          variant="secondary"
+          aria-label={copied ? `${title} tersalin` : `Copy ${title}`}
+          onClick={() => onCopy(text)}
+        >
+          {copied ? "Tersalin ✓" : "Copy"}
         </Button>
       </div>
 
@@ -96,10 +159,13 @@ function CopyBlock({
 function ListBlock({
   title,
   items,
+  copied,
   onCopy,
 }: {
+  id: string;
   title: string;
   items: string[];
+  copied: boolean;
   onCopy: (text: string) => Promise<void>;
 }) {
   return (
@@ -110,9 +176,10 @@ function ListBlock({
         <Button
           type="button"
           variant="secondary"
+          aria-label={copied ? `${title} tersalin` : `Copy semua ${title}`}
           onClick={() => onCopy(items.join("\n"))}
         >
-          Copy Semua
+          {copied ? "Tersalin ✓" : "Copy Semua"}
         </Button>
       </div>
 

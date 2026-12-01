@@ -4,7 +4,7 @@ import { WorkflowStepsLight } from "@/components/ui/WorkflowStepsLight";
 
 export default function PreviewPage() {
   return (
-    <main className="min-h-screen bg-neutral-50 px-6 py-10 text-neutral-950">
+    <main className="min-h-screen bg-neutral-50 px-6 py-10 text-neutral-950 [color-scheme:light]">
       <section className="mx-auto max-w-7xl space-y-8">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>

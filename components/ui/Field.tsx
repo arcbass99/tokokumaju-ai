@@ -1,6 +1,7 @@
+import { cloneElement, isValidElement, useId } from "react";
 import type {
   InputHTMLAttributes,
-  ReactNode,
+  ReactElement,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
@@ -9,31 +10,76 @@ type FieldWrapperProps = {
   label: string;
   description?: string;
   error?: string;
-  children: ReactNode;
+  required?: boolean;
+  children: ReactElement<{
+    id?: string;
+    "aria-describedby"?: string;
+    "aria-invalid"?: "true" | "false";
+    required?: boolean;
+  }>;
 };
 
 export function FieldWrapper({
   label,
   description,
   error,
+  required = false,
   children,
 }: FieldWrapperProps) {
+  const generatedId = useId();
+  const inputId =
+    isValidElement(children) && children.props.id
+      ? children.props.id
+      : generatedId;
+  const hintId = description ? `${inputId}-hint` : undefined;
+  const errorId = error ? `${inputId}-error` : undefined;
+  const describedBy =
+    [hintId, errorId].filter(Boolean).join(" ") || undefined;
+
+  const enhancedChild = isValidElement(children)
+    ? cloneElement(children, {
+        id: inputId,
+        "aria-describedby": describedBy,
+        "aria-invalid": error ? "true" : "false",
+        ...(required ? { required: true } : {}),
+      })
+    : children;
+
   return (
-    <label className="block">
-      <span className="text-sm font-semibold text-neutral-900">{label}</span>
+    <div className="block">
+      <label
+        htmlFor={inputId}
+        className="inline-block text-sm font-semibold text-neutral-900"
+      >
+        {label}
+        {required ? (
+          <span aria-hidden="true" className="ml-1 text-red-600">
+            *
+          </span>
+        ) : null}
+      </label>
 
       {description ? (
-        <span className="mt-1 block text-sm leading-6 text-neutral-500">
+        <p
+          id={hintId}
+          className="mt-1 block text-sm leading-6 text-neutral-600"
+        >
           {description}
-        </span>
+        </p>
       ) : null}
 
-      <div className="mt-2">{children}</div>
+      <div className="mt-2">{enhancedChild}</div>
 
       {error ? (
-        <span className="mt-2 block text-sm text-red-600">{error}</span>
+        <p
+          id={errorId}
+          className="mt-2 flex items-start gap-1.5 text-sm font-medium text-red-700"
+        >
+          <span aria-hidden="true">⚠</span>
+          <span>{error}</span>
+        </p>
       ) : null}
-    </label>
+    </div>
   );
 }
 
@@ -42,7 +88,7 @@ type TextInputProps = InputHTMLAttributes<HTMLInputElement>;
 export function TextInput({ className = "", ...props }: TextInputProps) {
   return (
     <input
-      className={`w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 outline-none transition placeholder:text-neutral-400 focus:border-neutral-950 focus:ring-4 focus:ring-neutral-950/10 ${className}`}
+      className={`min-h-12 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-950 transition placeholder:text-neutral-400 focus-visible:border-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 aria-[invalid=true]:border-red-600 aria-[invalid=true]:bg-red-50/40 md:text-sm ${className}`}
       {...props}
     />
   );
@@ -53,7 +99,7 @@ type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
 export function Textarea({ className = "", ...props }: TextareaProps) {
   return (
     <textarea
-      className={`min-h-28 w-full resize-y rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm leading-7 text-neutral-950 outline-none transition placeholder:text-neutral-400 focus:border-neutral-950 focus:ring-4 focus:ring-neutral-950/10 ${className}`}
+      className={`min-h-28 w-full resize-y rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-base leading-7 text-neutral-950 transition placeholder:text-neutral-400 focus-visible:border-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 aria-[invalid=true]:border-red-600 aria-[invalid=true]:bg-red-50/40 md:text-sm ${className}`}
       {...props}
     />
   );
@@ -64,7 +110,7 @@ type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
 export function Select({ className = "", children, ...props }: SelectProps) {
   return (
     <select
-      className={`w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-950 outline-none transition focus:border-neutral-950 focus:ring-4 focus:ring-neutral-950/10 ${className}`}
+      className={`min-h-12 w-full rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-950 transition focus-visible:border-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 aria-[invalid=true]:border-red-600 aria-[invalid=true]:bg-red-50/40 md:text-sm ${className}`}
       {...props}
     >
       {children}

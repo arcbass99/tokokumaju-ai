@@ -35,15 +35,19 @@ export function WorkflowSteps({ activeStep }: WorkflowStepsProps) {
   const activeIndex = steps.findIndex((step) => step.key === activeStep);
 
   return (
-    <div className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-4 text-white shadow-sm">
-      <div className="grid gap-3 md:grid-cols-3">
+    <nav
+      aria-label="Tahapan pembuatan website"
+      className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-4 text-white shadow-sm"
+    >
+      <ol className="grid gap-3 md:grid-cols-3">
         {steps.map((step, index) => {
           const isActive = step.key === activeStep;
           const isDone = index < activeIndex;
 
           return (
-            <div
+            <li
               key={step.key}
+              aria-current={isActive ? "step" : undefined}
               className={`rounded-3xl border p-4 transition ${
                 isActive
                   ? "border-emerald-300/50 bg-emerald-300/10"
@@ -72,10 +76,10 @@ export function WorkflowSteps({ activeStep }: WorkflowStepsProps) {
                   </p>
                 </div>
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ol>
+    </nav>
   );
 }

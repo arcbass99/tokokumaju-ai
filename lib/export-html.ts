@@ -108,10 +108,10 @@ export function buildStandaloneHtml(brief: BusinessBrief, site: GeneratedSite) {
   const faqHtml = sections.faq
     .map(
       (item) => `
-        <article class="faq-item">
-          <h3>${escapeHtml(item.question)}</h3>
+        <details class="faq-item">
+          <summary>${escapeHtml(item.question)}</summary>
           <p>${escapeHtml(item.answer)}</p>
-        </article>
+        </details>
       `
     )
     .join("");
@@ -166,6 +166,11 @@ export function buildStandaloneHtml(brief: BusinessBrief, site: GeneratedSite) {
     a {
       color: inherit;
       text-decoration: none;
+    }
+
+    :where(a:any-link, button, summary):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
     }
 
     .page {
@@ -380,6 +385,55 @@ export function buildStandaloneHtml(brief: BusinessBrief, site: GeneratedSite) {
       padding: 24px;
     }
 
+    .faq-item summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-item summary::before {
+      content: "";
+      inline-size: 1em;
+      block-size: 1em;
+      flex-shrink: 0;
+      background-color: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='currentColor'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z' clip-rule='evenodd'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+
+    .faq-item[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .faq-item::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    .faq-item:not([open])::details-content {
+      block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .faq-item summary::before {
+        transition: rotate 0.2s ease;
+      }
+
+      .faq-item::details-content {
+        transition: block-size 0.25s ease-in-out, content-visibility 0.25s ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+
     .cta-box {
       padding: 56px 32px;
       background: var(--primary);
@@ -581,11 +635,11 @@ export function buildStandaloneHtml(brief: BusinessBrief, site: GeneratedSite) {
 
     ${
       sections.faq.length
-        ? `<section class="section">
+        ? `<section class="section" aria-labelledby="faq-heading">
             <div class="container" style="max-width: 860px;">
               <div class="section-title">
                 <span class="section-label">FAQ</span>
-                <h2>Pertanyaan yang sering ditanyakan</h2>
+                <h2 id="faq-heading">Pertanyaan yang sering ditanyakan</h2>
               </div>
               <div class="faq-list">${faqHtml}</div>
             </div>

@@ -4,7 +4,7 @@ import { WorkflowSteps } from "@/components/ui/WorkflowSteps";
 
 export default function StrategyPage() {
   return (
-    <main className="min-h-screen bg-neutral-950 px-6 py-10 text-white">
+    <main className="min-h-screen bg-neutral-950 px-6 py-10 text-white [color-scheme:dark]">
       <section className="mx-auto max-w-6xl space-y-8">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>

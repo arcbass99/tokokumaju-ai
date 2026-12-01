@@ -31,9 +31,16 @@ export function QualityScoreCard({ site }: QualityScoreCardProps) {
               <span>{score.value}/100</span>
             </div>
 
-            <div className="mt-2 h-3 overflow-hidden rounded-full bg-neutral-100">
+            <div
+              role="progressbar"
+              aria-label={`Skor ${score.label}`}
+              aria-valuenow={Math.max(0, Math.min(100, score.value))}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="mt-2 h-3 overflow-hidden rounded-full bg-neutral-100"
+            >
               <div
-                className="h-full rounded-full bg-emerald-600"
+                className="h-full rounded-full bg-emerald-600 transition-all"
                 style={{ width: `${Math.max(0, Math.min(100, score.value))}%` }}
               />
             </div>

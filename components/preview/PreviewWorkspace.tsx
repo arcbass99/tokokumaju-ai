@@ -1,8 +1,8 @@
 "use client";
 
-import { ExportPanel } from "@/components/export/ExportPanel";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { ExportPanel } from "@/components/export/ExportPanel";
 import type { AIStrategy, BusinessBrief, GeneratedSite } from "@/lib/schemas";
 import { Button } from "@/components/ui/Button";
 import {
@@ -31,46 +31,102 @@ type ApiErrorResponse = {
   rawText?: string;
 };
 
-export function PreviewWorkspace() {
-  const router = useRouter();
+type InitialPreviewState = {
+  brief: BusinessBrief | null;
+  strategy: AIStrategy | null;
+  site: GeneratedSite | null;
+  requestState: RequestState;
+};
 
-  const [brief, setBrief] = useState<BusinessBrief | null>(null);
-  const [strategy, setStrategy] = useState<AIStrategy | null>(null);
-  const [site, setSite] = useState<GeneratedSite | null>(null);
-  const [requestState, setRequestState] = useState<RequestState>("idle");
+const emptySubscribe = () => () => {};
+
+function useIsClient() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
+
+function loadInitialPreviewState(): InitialPreviewState {
+  try {
+    const savedBrief = window.localStorage.getItem(BRIEF_STORAGE_KEY);
+    const savedStrategy = window.localStorage.getItem(STRATEGY_STORAGE_KEY);
+    const savedSite = window.localStorage.getItem(GENERATED_SITE_STORAGE_KEY);
+
+    if (!savedBrief || !savedStrategy) {
+      return {
+        brief: null,
+        strategy: null,
+        site: null,
+        requestState: "missing-data",
+      };
+    }
+
+    const parsedBrief = JSON.parse(savedBrief) as BusinessBrief;
+    const parsedStrategy = JSON.parse(savedStrategy) as AIStrategy;
+
+    if (savedSite) {
+      const parsedSite = JSON.parse(savedSite) as GeneratedSite;
+      return {
+        brief: parsedBrief,
+        strategy: parsedStrategy,
+        site: parsedSite,
+        requestState: "success",
+      };
+    }
+
+    return {
+      brief: parsedBrief,
+      strategy: parsedStrategy,
+      site: null,
+      requestState: "idle",
+    };
+  } catch {
+    window.localStorage.removeItem(GENERATED_SITE_STORAGE_KEY);
+    return {
+      brief: null,
+      strategy: null,
+      site: null,
+      requestState: "missing-data",
+    };
+  }
+}
+
+const deviceLabels: Record<PreviewDevice, string> = {
+  mobile: "Mobile",
+  tablet: "Tablet",
+  desktop: "Desktop",
+};
+
+export function PreviewWorkspace() {
+  const isClient = useIsClient();
+
+  if (!isClient) {
+    return (
+      <div className="space-y-8" aria-busy="true">
+        <div className="h-64 animate-pulse rounded-[2rem] border border-neutral-200 bg-white" />
+      </div>
+    );
+  }
+
+  return <PreviewWorkspaceContent />;
+}
+
+function PreviewWorkspaceContent() {
+  const router = useRouter();
+  const [initialState] = useState<InitialPreviewState>(() =>
+    loadInitialPreviewState()
+  );
+
+  const [brief] = useState<BusinessBrief | null>(initialState.brief);
+  const [strategy] = useState<AIStrategy | null>(initialState.strategy);
+  const [site, setSite] = useState<GeneratedSite | null>(initialState.site);
+  const [requestState, setRequestState] = useState<RequestState>(
+    initialState.requestState
+  );
   const [errorInfo, setErrorInfo] = useState<ApiErrorResponse | null>(null);
   const [device, setDevice] = useState<PreviewDevice>("mobile");
-
-  useEffect(() => {
-    try {
-      const savedBrief = window.localStorage.getItem(BRIEF_STORAGE_KEY);
-      const savedStrategy = window.localStorage.getItem(STRATEGY_STORAGE_KEY);
-      const savedSite = window.localStorage.getItem(GENERATED_SITE_STORAGE_KEY);
-
-      if (!savedBrief || !savedStrategy) {
-        setRequestState("missing-data");
-        return;
-      }
-
-      const parsedBrief = JSON.parse(savedBrief) as BusinessBrief;
-      const parsedStrategy = JSON.parse(savedStrategy) as AIStrategy;
-
-      setBrief(parsedBrief);
-      setStrategy(parsedStrategy);
-
-      if (savedSite) {
-        const parsedSite = JSON.parse(savedSite) as GeneratedSite;
-        setSite(parsedSite);
-        setRequestState("success");
-        return;
-      }
-
-      setRequestState("idle");
-    } catch {
-      window.localStorage.removeItem(GENERATED_SITE_STORAGE_KEY);
-      setRequestState("missing-data");
-    }
-  }, []);
 
   async function generateSite() {
     if (!brief || !strategy) {
@@ -139,9 +195,9 @@ export function PreviewWorkspace() {
   if (requestState === "missing-data") {
     return (
       <div className="rounded-[2rem] border border-neutral-200 bg-white p-8 shadow-sm">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h2 className="text-3xl font-semibold tracking-tight">
           Data belum lengkap.
-        </h1>
+        </h2>
 
         <p className="mt-4 max-w-2xl leading-7 text-neutral-600">
           Halaman preview membutuhkan Smart Brief dan hasil AI Strategist. Data
@@ -170,14 +226,15 @@ export function PreviewWorkspace() {
               Website Review
             </p>
 
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight">
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-4xl">
               Review hasil website sebelum diekspor.
-            </h1>
+            </h2>
 
             <p className="mt-4 max-w-2xl leading-8 text-neutral-600">
               Hasil website dibuat dari brief dan strategi yang sudah tersimpan.
               Kamu bisa kembali ke brief atau strategy tanpa kehilangan
-              konfigurasi. Jika error muncul, kemungkinannya sedang High Demand. Mohon bersabar.
+              konfigurasi. Jika error muncul, kemungkinannya sedang High Demand.
+              Mohon bersabar.
             </p>
           </div>
 
@@ -239,7 +296,10 @@ export function PreviewWorkspace() {
         </div>
 
         {requestState === "error" ? (
-          <div className="mt-6 rounded-3xl border border-red-200 bg-red-50 p-5 text-sm leading-7 text-red-800">
+          <div
+            role="alert"
+            className="mt-6 rounded-3xl border border-red-200 bg-red-50 p-5 text-sm leading-7 text-red-800"
+          >
             <p className="font-semibold">Generate gagal.</p>
 
             <p className="mt-2">
@@ -277,7 +337,12 @@ export function PreviewWorkspace() {
       </section>
 
       {requestState === "loading" ? (
-        <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+        <div
+          role="status"
+          aria-label="Sedang membuat website"
+          className="grid gap-4 lg:grid-cols-[1fr_360px]"
+        >
+          <span className="visually-hidden">Sedang membuat website...</span>
           <div className="h-[720px] animate-pulse rounded-[2rem] bg-neutral-200" />
           <div className="h-[360px] animate-pulse rounded-[2rem] bg-neutral-200" />
         </div>
@@ -287,20 +352,25 @@ export function PreviewWorkspace() {
         <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
           <div className="space-y-4">
             <div className="rounded-[2rem] border border-neutral-200 bg-white p-4 shadow-sm">
-              <div className="flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-label="Ukuran layar preview"
+                className="flex flex-wrap gap-2"
+              >
                 {(["mobile", "tablet", "desktop"] as PreviewDevice[]).map(
                   (item) => (
                     <button
                       key={item}
                       type="button"
+                      aria-pressed={device === item}
                       onClick={() => setDevice(item)}
-                      className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                      className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                         device === item
                           ? "bg-neutral-950 text-white"
                           : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
                       }`}
                     >
-                      {item}
+                      {deviceLabels[item]}
                     </button>
                   )
                 )}
